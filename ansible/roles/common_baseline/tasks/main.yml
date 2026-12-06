@@ -116,23 +116,52 @@
     enabled: true
     state: started
 
-- name: Ensure firewalld is installed and running
+- name: Read the active SSH peer and server port before enabling the firewall
+  ansible.builtin.command: printenv SSH_CONNECTION
+  become: false
+  check_mode: false
+  register: common_baseline_ssh_connection
+  changed_when: false
+
+- name: Verify the reviewed management zone and current SSH connection
+  ansible.builtin.assert:
+    that:
+      - common_baseline_management_zone | default('') is match('^[A-Za-z0-9_-]+$')
+      - common_baseline_ssh_connection.stdout.split() | length == 4
+      - common_baseline_ssh_connection.stdout.split()[0] is match('^[0-9A-Fa-f:.]+$')
+      - common_baseline_ssh_connection.stdout.split()[3] | int > 0
+      - common_baseline_ssh_connection.stdout.split()[3] | int <= 65535
+    fail_msg: "Set the zone for the management interface and run over SSH with console recovery available."
+
+- name: Install firewalld
   ansible.builtin.dnf:
     name: firewalld
     state: present
 
-- name: Enable and start firewalld
+- name: Stage access for this SSH peer in the management interface zone
+  ansible.posix.firewalld:
+    zone: "{{ common_baseline_management_zone }}"
+    rich_rule: >-
+      rule family="{{ 'ipv6' if ':' in common_baseline_ssh_connection.stdout.split()[0] else 'ipv4' }}"
+      source address="{{ common_baseline_ssh_connection.stdout.split()[0] }}"
+      port port="{{ common_baseline_ssh_connection.stdout.split()[3] }}" protocol="tcp" accept
+    permanent: true
+    immediate: true
+    offline: true
+    state: enabled
+
+- name: Enable and start firewalld after staging management access
   ansible.builtin.systemd:
     name: firewalld
     enabled: true
     state: started
 
-- name: Allow SSH through firewalld (always)
-  ansible.posix.firewalld:
-    service: ssh
-    permanent: true
-    state: enabled
-    immediate: true
+- name: Close the existing SSH control connection
+  ansible.builtin.meta: reset_connection
+
+- name: Verify a fresh management connection before continuing
+  ansible.builtin.wait_for_connection:
+    timeout: 45
 
 - name: Allow additional baseline services through firewalld
   ansible.posix.firewalld:

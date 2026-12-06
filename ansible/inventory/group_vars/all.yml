@@ -43,3 +43,7 @@ monitoring_server_grafana_admin_user: admin
 #   ansible-vault encrypt_string 'S3cur3Pass!' --name 'monitoring_server_grafana_admin_password'
 # then paste the output into group_vars/monitoring.yml (vaulted) or a vault file.
 monitoring_server_grafana_admin_password: "CHANGE_ME_VIA_ANSIBLE_VAULT"
+
+# Set to the zone assigned to the SSH management interface on each target.
+# Use a limited pilot with console access before applying the fleet baseline.
+common_baseline_management_zone: ""

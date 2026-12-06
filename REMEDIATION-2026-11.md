@@ -30,3 +30,5 @@ Role variables and registered results now use role prefixes; update external inv
 Validation update: local yamllint, Ansible syntax check and ansible-lint basic profile pass after migrating role-variable names. CI no longer suppresses lint failures. No infrastructure play was executed.
 
 Grafana preflight rejects unchanged placeholder secrets. Supply a protected Vault value using the migrated variable name; no production secret was supplied or tested.
+
+Set common_baseline_management_zone to the verified ingress zone for each managed SSH interface. The baseline stages a permanent rule for the current SSH peer and server port before starting firewalld. It reconnects from the controller and stops the rollout on the first failure. Preserve additional management networks and console recovery before the pilot. Node exporter installation checks the running binary's version output on every invocation and retries after a failed install.

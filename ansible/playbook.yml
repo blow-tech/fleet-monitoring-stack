@@ -14,6 +14,8 @@
 
 - name: Apply baseline hardening to every managed host
   hosts: linux_fleet
+  serial: 1
+  any_errors_fatal: true
   become: true
   gather_facts: true
   roles:

@@ -28,8 +28,9 @@
 
 - name: Install the desired version with retryable private staging
   when: >-
-    node_exporter_current.rc != 0 or ('version ' ~ node_exporter_version ~ ' ') not in
-    ((node_exporter_current.stdout | default('')) ~ ' ' ~ (node_exporter_current.stderr | default('')))
+    node_exporter_current.rc != 0 or
+    not (((node_exporter_current.stdout | default('')) ~ ' ' ~ (node_exporter_current.stderr | default('')))
+         is search('version ' ~ (node_exporter_version | regex_escape) ~ '(?:[ ,(]|$)'))
   block:
     - name: Allocate private staging directory
       ansible.builtin.tempfile:
